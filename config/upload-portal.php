@@ -2,7 +2,7 @@
 
 return [
 
-    'version' => '2.0.4',
+    'version' => '2.0.9',
 
     /*
     |--------------------------------------------------------------------------
@@ -10,6 +10,17 @@ return [
     |--------------------------------------------------------------------------
     */
     'enabled' => true,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Storage Disk
+    |--------------------------------------------------------------------------
+    |
+    | Upload portal files must be browser-accessible because users preview them
+    | immediately and later push them into WordPress or Google Docs.
+    |
+    */
+    'disk' => env('UPLOAD_PORTAL_DISK', 'public'),
 
     /*
     |--------------------------------------------------------------------------
@@ -41,6 +52,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Server-detected MIME Types by Extension
+    |--------------------------------------------------------------------------
+    */
+    'allowed_mime_types' => [
+        'jpg' => ['image/jpeg'],
+        'jpeg' => ['image/jpeg'],
+        'png' => ['image/png'],
+        'gif' => ['image/gif'],
+        'webp' => ['image/webp'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Max File Size (KB)
     |--------------------------------------------------------------------------
     */
@@ -52,4 +76,18 @@ return [
     |--------------------------------------------------------------------------
     */
     'max_files_per_upload' => 20,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Active Context Quotas
+    |--------------------------------------------------------------------------
+    */
+    'max_active_files' => 100,
+
+    // Aggregate size in KB for one context + context ID + owner.
+    'max_aggregate_size' => 102400,
+
+    // Locks serialize quota preflight and lifecycle writes for one owner/context.
+    'lock_seconds' => 300,
+    'lock_wait_seconds' => 10,
 ];
