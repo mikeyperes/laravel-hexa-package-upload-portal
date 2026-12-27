@@ -15,27 +15,27 @@
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Upload Directory</label>
                 <input type="text" x-model="uploadDir" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono" placeholder="uploads">
-                <p class="text-xs text-gray-400 mt-1">Relative to storage/app/</p>
+                <p class="text-xs text-gray-400 mt-1">Folder for kept files, inside the upload storage. Letters, numbers, dashes and slashes.</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Temp Directory</label>
                 <input type="text" x-model="tempDir" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono" placeholder="uploads/temp">
-                <p class="text-xs text-gray-400 mt-1">Files here are cleaned up after publishing</p>
+                <p class="text-xs text-gray-400 mt-1">Folder for temporary files, inside the upload storage.</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Allowed File Types</label>
-                <input type="text" x-model="allowedTypes" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="jpg, jpeg, png, gif, webp, svg, pdf">
-                <p class="text-xs text-gray-400 mt-1">Comma-separated extensions</p>
+                <input type="text" x-model="allowedTypes" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="{{ implode(', ', array_keys(config('upload-portal.allowed_mime_types', []))) }}">
+                <p class="text-xs text-gray-400 mt-1">Separated by commas. Possible: {{ implode(', ', array_keys(config('upload-portal.allowed_mime_types', []))) }}.</p>
             </div>
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Max File Size (KB)</label>
-                    <input type="number" x-model="maxFileSize" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" min="1">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Max Files Per Upload</label>
-                    <input type="number" x-model="maxFiles" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" min="1">
-                </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Max File Size (KB)</label>
+                <input type="number" x-model="maxFileSize" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" min="1">
+                <p class="text-xs text-gray-400 mt-1">Largest single file.</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Max Files Per Upload</label>
+                <input type="number" x-model="maxFiles" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" min="1">
+                <p class="text-xs text-gray-400 mt-1">How many files one upload may hold.</p>
             </div>
         </div>
 
@@ -61,15 +61,14 @@
 </div>
 
 @push('scripts')
-@php($uploadPortalAllowedTypes = implode(', ', config('upload-portal.allowed_types', [])))
 <script>
 function uploadPortalSettings() {
     return {
-        uploadDir: @json(config('upload-portal.upload_dir', 'uploads')),
-        tempDir: @json(config('upload-portal.temp_dir', 'uploads/temp')),
-        allowedTypes: @json($uploadPortalAllowedTypes),
-        maxFileSize: @json(config('upload-portal.max_file_size', 10240)),
-        maxFiles: @json(config('upload-portal.max_files_per_upload', 20)),
+        uploadDir: @json($values['upload_dir']),
+        tempDir: @json($values['temp_dir']),
+        allowedTypes: @json($values['allowed_types']),
+        maxFileSize: @json($values['max_file_size']),
+        maxFiles: @json($values['max_files_per_upload']),
         saving: false, saved: false, error: '',
         testResult: '', testSuccess: false,
 
@@ -77,19 +76,20 @@ function uploadPortalSettings() {
             this.saving = true; this.saved = false; this.error = '';
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
             const settings = {
-                'upload_portal_upload_dir': this.uploadDir,
-                'upload_portal_temp_dir': this.tempDir,
-                'upload_portal_allowed_types': this.allowedTypes,
-                'upload_portal_max_file_size': String(this.maxFileSize),
-                'upload_portal_max_files': String(this.maxFiles),
+                upload_dir: this.uploadDir,
+                temp_dir: this.tempDir,
+                allowed_types: this.allowedTypes,
+                max_file_size: this.maxFileSize,
+                max_files_per_upload: this.maxFiles,
             };
             try {
-                for (const [key, val] of Object.entries(settings)) {
-                    await fetch('{{ route("upload-portal.settings.save") }}', {
-                        method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-                        body: JSON.stringify({ setting_key: key, setting_value: val })
-                    });
-                }
+                const response = await fetch('{{ route("upload-portal.settings.save") }}', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify(settings)
+                });
+                const answer = await response.json();
+                // A refused save must never read "Saved!".
+                if (!response.ok || !answer.success) throw new Error(answer.message || 'The settings were not saved.');
                 this.saved = true;
                 setTimeout(() => this.saved = false, 3000);
             } catch (e) { this.error = e.message; }

@@ -8,7 +8,7 @@ Gives a host application an upload window and an upload service that keeps files
 - Package slug: `upload-portal`
 - Composer name: `hexawebsystems/laravel-hexa-package-upload-portal`
 - PHP namespace: `hexa_package_upload_portal`
-- Version: `2.0.9`
+- Version: `2.0.10`
 - Installed on: Publish
 
 ## Required packages and tools
@@ -38,20 +38,20 @@ Every route needs a signed-in user whose role allows that route name (`web`, `au
 | `DELETE /upload-portal/delete/{id}` | `upload-portal.delete` | Deletes one of the user's own files |
 | `POST /upload-portal/cleanup` | `upload-portal.cleanup` | Deletes the user's temporary files of a `context` and `context_id`, 100 at a time or `limit` up to 500, from `cursor` |
 | `GET /upload-portal/settings` | `upload-portal.settings` | Settings page |
-| `POST /upload-portal/settings` | `upload-portal.settings.save` | Saves one setting, `setting_key` and `setting_value` |
+| `POST /upload-portal/settings` | `upload-portal.settings.save` | Saves the page's five fields together; refuses any other name |
 | `GET /raw-upload-portal` | `upload-portal.raw` | Test page |
 
 The package has no commands.
 
 ## Settings
 
-A value saved in Hexa Core's settings as `upload_portal_<name>` wins over the same name in `config/upload-portal.php`. The settings page at `/upload-portal/settings` saves the first four:
+A value saved in Hexa Core's settings as `upload_portal_<name>` wins over the same name in `config/upload-portal.php`. The settings page at `/upload-portal/settings` saves the first five, checks each one and writes the change to the activity log:
 
-- `upload_portal_upload_dir`: folder for kept files. Default `uploads`.
+- `upload_portal_upload_dir`: folder for kept files, inside the upload storage. Default `uploads`.
 - `upload_portal_temp_dir`: folder for temporary files. Default `uploads/temp`.
-- `upload_portal_allowed_types`: allowed file endings. Default `jpg`, `jpeg`, `png`, `gif`, `webp`.
-- `upload_portal_max_file_size`: largest file in KB. Default `10240`.
-- `max_files_per_upload`: files in one upload. Default `20`. The settings page saves its number under `upload_portal_max_files`, which the upload does not read, so that field has no effect.
+- `upload_portal_allowed_types`: allowed file endings, chosen from those in `allowed_mime_types`. Default `jpg`, `jpeg`, `png`, `gif`, `webp`.
+- `upload_portal_max_file_size`: largest file in KB, up to `max_aggregate_size`. Default `10240`.
+- `upload_portal_max_files_per_upload`: files in one upload, up to `max_active_files`. Default `20`.
 - `max_active_files`: files kept per context, record and owner. Default `100`.
 - `max_aggregate_size`: their total size in KB. Default `102400`.
 - `disk`: where files are stored. Default `public`, environment value `UPLOAD_PORTAL_DISK`.
@@ -63,7 +63,7 @@ Only in the config file:
 - `enabled`: default `true`. When `false`, the package loads no routes, views or migrations.
 - `version`: the package version.
 
-The upload window shows the limits from the config file. A registered context uses the limits its policy sets, not the size, count and type settings above.
+The upload window shows the saved number of files, and the size and types from the config file. A registered context uses the size, kept-file and type limits its policy sets, not the settings above.
 
 ## Stored data
 
@@ -79,7 +79,7 @@ The migrations are in `database/migrations/`.
 
 ## What it calls
 
-- Hexa Core: `Setting`, `PackageRegistryService`, `PackageAssetRegistry`, `DocumentationService` and `hexaLog()`.
+- Hexa Core: `Setting`, `ActivityLog`, `PackageRegistryService`, `PackageAssetRegistry`, `DocumentationService` and `hexaLog()`.
 - User Roles: `EnsureAdminAccess`.
 - No outside service.
 
@@ -88,13 +88,14 @@ The migrations are in `database/migrations/`.
 - `src/Upload/Core/`: the routes' controller, the contexts and their policy, and `UploadService`.
 - `src/Upload/Storage/`: the file storage and its settings.
 - `src/Upload/Media/`: the file model.
-- `src/Upload/Settings/`: the settings page controller.
+- `src/Upload/Settings/`: the settings page and the list of settings it may save.
 - `src/Providers/`: the service provider.
 - `config/`, `routes/`, `database/migrations/`, `resources/`: defaults, routes, table, pages and script.
 - `tests/`: the tests.
+- `BUGLOG.md`: the bug log. Its entries are named `UPLOAD-PORTAL-BUG-<number>`.
 
 ## Tests
 
-Covered: unknown and refused contexts, the limits across several uploads, a failed batch leaving nothing behind, failed deletes, clean-up in batches, content types, the routes' access rules, the registry and the upload script.
+Covered: unknown and refused contexts, the limits across several uploads, a failed batch leaving nothing behind, failed deletes, clean-up in batches, content types, the settings page's save, the routes' access rules, the registry and the upload script.
 
 Run from the application root: `php scripts/test-packages.php --package=laravel-hexa-package-upload-portal`

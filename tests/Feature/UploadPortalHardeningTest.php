@@ -331,17 +331,16 @@ class UploadPortalHardeningTest extends TestCase
         }
     }
 
-    public function test_registry_is_singleton_and_version_metadata_is_2_0_9(): void
+    public function test_registry_is_singleton_and_version_metadata_agree(): void
     {
         $this->assertSame(app(UploadContextRegistry::class), app(UploadContextRegistry::class));
-        $this->assertSame('2.0.9', config('upload-portal.version'));
-
         $composer = json_decode(
             (string) file_get_contents(dirname(__DIR__, 2).'/composer.json'),
             true,
             flags: JSON_THROW_ON_ERROR
         );
-        $this->assertSame('2.0.9', $composer['version']);
+        $this->assertNotEmpty($composer['version']);
+        $this->assertSame($composer['version'], config('upload-portal.version'));
         $this->assertArrayHasKey('hexawebsystems/laravel-hexa-package-user-roles', $composer['require']);
     }
 

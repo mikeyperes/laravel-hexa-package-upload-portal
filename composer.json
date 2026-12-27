@@ -1,6 +1,6 @@
 {
     "name": "hexawebsystems/laravel-hexa-package-upload-portal",
-    "version": "2.0.9",
+    "version": "2.0.10",
     "description": "Upload Portal — Multi-file upload with progress, temp storage, and gallery",
     "type": "library",
     "license": "MIT",

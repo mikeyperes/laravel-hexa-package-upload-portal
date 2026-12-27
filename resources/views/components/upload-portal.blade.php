@@ -8,7 +8,8 @@
     $context = $context ?? 'general';
     $contextId = $contextId ?? 0;
     $multi = $multi ?? true;
-    $maxFiles = config('upload-portal.max_files_per_upload', 20);
+    // The saved limit, the same one the upload itself applies.
+    $maxFiles = app(\hexa_package_upload_portal\Upload\Storage\Services\StorageService::class)->getMaxFilesPerUpload();
     $maxSize = config('upload-portal.max_file_size', 10240);
     $allowed = implode(', ', array_map(fn($t) => '.' . $t, config('upload-portal.allowed_types', ['jpg','jpeg','png','gif','webp'])));
     $componentId = 'upload-portal-' . uniqid();
